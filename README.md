@@ -4,7 +4,7 @@ One HTML page that translates what you say into the microphone, live. It detects
 
 ## Use
 
-1. Open https://niek.github.io/live-vertaalpagina-met-gemini/ in Chrome, or download `index.html` and open it.
+1. Open https://niek.github.io/live-translate/ in Chrome, or download `index.html` and open it.
 2. Press **Start listening** (or Space) and enter your Gemini API key the first time. You can create one in [Google AI Studio](https://aistudio.google.com/apikey).
 3. Speak. The translation appears as you talk.
 
