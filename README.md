@@ -1,20 +1,20 @@
-# Live vertaalpagina met Gemini
+# Live Translate
 
-Eén HTML-pagina die live vertaalt wat je in de microfoon zegt. Standaard van Engels naar Nederlands, met 39 talen in de lijst.
+One HTML page that translates what you say into the microphone, live. It detects the spoken language and translates to Dutch by default, with 39 languages to choose from.
 
-## Gebruik
+## Use
 
-1. Open https://niek.github.io/live-vertaalpagina-met-gemini/ in Chrome, of download `index.html` en open die.
-2. Tik op de microfoon (of druk op spatie) en vul de eerste keer je Gemini API-key in. Die maak je aan in [Google AI Studio](https://aistudio.google.com/apikey).
-3. Praat. De vertaling loopt mee terwijl je spreekt.
+1. Open https://niek.github.io/live-vertaalpagina-met-gemini/ in Chrome, or download `index.html` and open it.
+2. Press **Start listening** (or Space) and enter your Gemini API key the first time. You can create one in [Google AI Studio](https://aistudio.google.com/apikey).
+3. Speak. The translation appears as you talk.
 
-De key staat niet in de code. De pagina bewaart hem in de `localStorage` van je browser en stuurt hem alleen naar Google.
+The key is not in the code. The page keeps it in your browser's `localStorage` and only sends it to Google.
 
-Op een telefoon werkt de microfoon meestal alleen via https. Gebruik daar dus de online versie.
+On a phone the microphone usually only works over https, so use the online version there.
 
-## Hoe het werkt
+## How it works
 
-- `gemini-transcribe-live-1` zet spraak live om in tekst (Live API, WebSocket).
-- `gemini-3.5-flash-lite` vertaalt die tekst, ook al tijdens het praten.
+- `gemini-transcribe-live-1` turns speech into text live (Live API, WebSocket).
+- `gemini-3.5-flash-lite` translates that text while you are still talking, about two requests per second during speech.
 
-De modelnamen staan bovenaan het script. Gebruik van de API kan kosten geven.
+The model names are at the top of the script. Using the API can cost money.
