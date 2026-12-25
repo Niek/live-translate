@@ -15,6 +15,6 @@ On a phone the microphone usually only works over https, so use the online versi
 ## How it works
 
 - `gemini-transcribe-live-1` turns speech into text live (Live API, WebSocket).
-- `gemini-3.5-flash-lite` translates that text while you are still talking, about two requests per second during speech.
+- `gemini-3.5-flash-lite` translates that text while you are still talking, roughly one to one and a half requests per second during speech.
 
 The model names are at the top of the script. Using the API can cost money.

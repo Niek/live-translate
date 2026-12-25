@@ -197,6 +197,7 @@ const MODEL_LISTEN    = 'gemini-transcribe-live-1';   // speech → text, live
 const MODEL_TRANSLATE = 'gemini-3.5-flash-lite';      // text → translation
 const MAX_PARALLEL    = 3;                            // overlapping draft translations while someone is talking
 const MIN_GAP_MS      = 200;                          // shortest time between two drafts
+const MAX_HOLD_MS     = 1200;                         // longest a change may wait for a word worth translating
 
 const LANGS = [
   ['ar-EG','Arabic'], ['bg-BG','Bulgarian'], ['pt-BR','Brazilian Portuguese'], ['ca-ES','Catalan'], ['cmn-Hans-CN','Chinese (Simplified)'],
@@ -299,7 +300,7 @@ function heard(text, final) {
   if (!text) { if (final && current) heard(current.src, true); return; }
   if (!current) {
     if (!segments.length) log.replaceChildren();
-    current = { src: '', dst: '', final: false, from, to, jobs: new Set(), seq: 0, shown: 0, sent: '', lastStart: 0, timer: 0 };
+    current = { src: '', dst: '', final: false, from, to, jobs: new Set(), seq: 0, shown: 0, sent: '', lastStart: 0, changedAt: 0, doneSrc: '', timer: 0 };
     follow(() => current.el = addRow(from, to));
     segments.push(current);
   }
@@ -313,33 +314,51 @@ function heard(text, final) {
 /* ───────── Translation ───────── */
 let gap = MIN_GAP_MS;
 
-// Every new bit of transcript is translated straight away, without waiting for the previous answer.
-// Answers are shown in order; the final transcript replaces all drafts.
+// Plain words of a text, so that a changed comma or capital does not count as new speech.
+const plain = t => t.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').split(/\s+/).filter(Boolean);
+const NO_SPACES = /[\u3040-\u30ff\u3400-\u9fff\u0e00-\u0e7f]$/;
+const SHORT_WORD_SCRIPTS = /[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}]$/u;
+
+// Is there enough new speech to be worth a request? Short words at the end ("to the", "van de")
+// say little until the next word arrives, so those are held back and sent along with it.
+function worthSending(now, sent) {
+  const a = plain(now), b = plain(sent), end = a.at(-1) || '';
+  if (NO_SPACES.test(end)) return Math.abs(a.join('').length - b.join('').length) >= 3 || /[。！？、]$/.test(now);
+  const added = a.length - b.length;
+  if (added >= 4 || /[.,!?;:…؟،]$/.test(now)) return true;
+  return added >= 1 && (!SHORT_WORD_SCRIPTS.test(end) || end.length > 4);
+}
+
+// Drafts overlap: a new one does not wait for the previous answer. Answers are shown in order,
+// and the final transcript replaces all drafts.
 function translate(seg) {
+  clearTimeout(seg.timer); seg.timer = 0;
   if (seg.final) {
-    clearTimeout(seg.timer);
+    if (seg.doneSrc === seg.src) { $('announce').textContent = seg.dst; return; }   // the last draft already covers it
     seg.jobs.forEach(j => j.abort()); seg.jobs.clear();
     return void run(seg, 0);
   }
-  if (seg.timer || seg.jobs.size >= MAX_PARALLEL || seg.src === seg.sent) return;
-  if (seg.src.length < 6 && !seg.src.includes(' ')) return;
-  const wait = seg.lastStart + gap - Date.now();
-  if (wait > 0) seg.timer = setTimeout(() => { seg.timer = 0; translate(seg); }, wait);
+  if (plain(seg.src).join(' ') === plain(seg.sent).join(' ')) return;
+  seg.changedAt ||= Date.now();
+  if (seg.jobs.size >= MAX_PARALLEL) return;   // tried again as soon as one finishes
+  const hold = worthSending(seg.src, seg.sent) ? 0 : seg.changedAt + MAX_HOLD_MS - Date.now();
+  const wait = Math.max(hold, seg.lastStart + gap - Date.now());
+  if (wait > 0) seg.timer = setTimeout(() => translate(seg), wait);
   else run(seg, 0);
 }
 
 async function run(seg, attempt) {
-  const final = seg.final, id = ++seg.seq, ctl = new AbortController();
+  const src = seg.src, final = seg.final, id = ++seg.seq, ctl = new AbortController();
   const live = () => !ctl.signal.aborted && segments.includes(seg) && id >= seg.shown;
   const show = text => {
     seg.shown = id; seg.dst = text;
     follow(() => paint(seg.el.dst, text, true));
   };
-  seg.jobs.add(ctl); seg.sent = seg.src; seg.lastStart = Date.now();
+  seg.jobs.add(ctl); seg.sent = src; seg.changedAt = 0; seg.lastStart = Date.now();
   try {
     // Show a partial answer only once it is at least as long as what is already there, so text never shrinks and regrows.
     const text = await askTranslation(seg, final, ctl, part => { if (live() && part.length >= seg.dst.length) show(part); });
-    if (text && live()) show(text);
+    if (text && live()) { show(text); seg.doneSrc = src; }
     if (final && live()) $('announce').textContent = text;
     gap = Math.max(MIN_GAP_MS, gap * .9);
   } catch (e) {
