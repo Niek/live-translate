@@ -4,13 +4,13 @@ Eén HTML-pagina die live vertaalt wat je in de microfoon zegt. Standaard van En
 
 ## Gebruik
 
-1. Open `live-vertaler.html` in Chrome.
+1. Open https://niek.github.io/live-vertaalpagina-met-gemini/ in Chrome, of download `index.html` en open die.
 2. Tik op de microfoon (of druk op spatie) en vul de eerste keer je Gemini API-key in. Die maak je aan in [Google AI Studio](https://aistudio.google.com/apikey).
 3. Praat. De vertaling loopt mee terwijl je spreekt.
 
 De key staat niet in de code. De pagina bewaart hem in de `localStorage` van je browser en stuurt hem alleen naar Google.
 
-Op een telefoon werkt de microfoon meestal alleen als de pagina via https wordt geopend.
+Op een telefoon werkt de microfoon meestal alleen via https. Gebruik daar dus de online versie.
 
 ## Hoe het werkt
 
